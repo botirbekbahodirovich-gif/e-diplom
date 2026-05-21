@@ -13,6 +13,7 @@ import {
   VerifyCertificateResponse,
   DownloadCertificateResponse,
   RevokeCertificateResponse,
+  BulkAnchorCertificatesResponse,
 } from "@workspace/api-zod";
 import {
   buildBlockcertsDocument,
@@ -262,6 +263,88 @@ router.get("/certificates/stats", async (req, res): Promise<void> => {
       recentIssued,
     })
   );
+});
+
+router.post("/certificates/bulk-anchor", async (req, res): Promise<void> => {
+  if (!process.env.ETHEREUM_PRIVATE_KEY) {
+    res.status(500).json({ error: "ETHEREUM_PRIVATE_KEY not set — cannot anchor certificates" });
+    return;
+  }
+
+  const pendingCerts = await db
+    .select()
+    .from(certificatesTable)
+    .where(eq(certificatesTable.status, "pending"));
+
+  if (pendingCerts.length === 0) {
+    res.json(BulkAnchorCertificatesResponse.parse({
+      anchored: 0,
+      failed: 0,
+      skipped: 0,
+      results: [],
+    }));
+    return;
+  }
+
+  let anchored = 0;
+  let failed = 0;
+  const results: Array<{ id: number; recipientName: string; success: boolean; txHash: string | null; error: string | null }> = [];
+
+  for (const cert of pendingCerts) {
+    try {
+      const doc = buildBlockcertsDocument({
+        id: cert.id,
+        recipientName: cert.recipientName,
+        recipientEmail: cert.recipientEmail,
+        degree: cert.degree,
+        fieldOfStudy: cert.fieldOfStudy,
+        institution: cert.institution,
+        issueDate: cert.issueDate,
+        graduationYear: cert.graduationYear,
+        gpa: cert.gpa,
+      });
+
+      const certHash = hashDocument(doc);
+      const anchor = await anchorToBlockchain(certHash);
+
+      const fullDoc = buildBlockcertsDocument({
+        id: cert.id,
+        recipientName: cert.recipientName,
+        recipientEmail: cert.recipientEmail,
+        degree: cert.degree,
+        fieldOfStudy: cert.fieldOfStudy,
+        institution: cert.institution,
+        issueDate: cert.issueDate,
+        graduationYear: cert.graduationYear,
+        gpa: cert.gpa,
+        txHash: anchor.txHash,
+        blockNumber: anchor.blockNumber,
+        certificateHash: certHash,
+      });
+
+      await db
+        .update(certificatesTable)
+        .set({
+          txHash: anchor.txHash,
+          blockNumber: anchor.blockNumber,
+          certificateHash: certHash,
+          certificateJson: JSON.stringify(fullDoc),
+          status: "anchored",
+        })
+        .where(eq(certificatesTable.id, cert.id));
+
+      anchored++;
+      results.push({ id: cert.id, recipientName: cert.recipientName, success: true, txHash: anchor.txHash, error: null });
+      req.log.info({ certId: cert.id, txHash: anchor.txHash }, "Bulk anchor: certificate anchored");
+    } catch (err) {
+      failed++;
+      const message = err instanceof Error ? err.message : "Unknown error";
+      results.push({ id: cert.id, recipientName: cert.recipientName, success: false, txHash: null, error: message });
+      req.log.warn({ certId: cert.id, err }, "Bulk anchor: failed to anchor certificate");
+    }
+  }
+
+  res.json(BulkAnchorCertificatesResponse.parse({ anchored, failed, skipped: 0, results }));
 });
 
 router.get("/certificates/:id", async (req, res): Promise<void> => {

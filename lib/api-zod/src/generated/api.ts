@@ -119,6 +119,24 @@ export const GetCertificateStatsResponse = zod.object({
 
 
 /**
+ * Anchors all certificates with status pending to the Ethereum Sepolia blockchain
+ * @summary Bulk anchor all pending certificates
+ */
+export const BulkAnchorCertificatesResponse = zod.object({
+  "anchored": zod.number().describe('Number of certificates successfully anchored'),
+  "failed": zod.number().describe('Number of certificates that failed to anchor'),
+  "skipped": zod.number().describe('Number of certificates skipped (no pending certs)'),
+  "results": zod.array(zod.object({
+  "id": zod.number(),
+  "recipientName": zod.string(),
+  "success": zod.boolean(),
+  "txHash": zod.string().nullish(),
+  "error": zod.string().nullish()
+}))
+})
+
+
+/**
  * Returns a specific issued certificate
  * @summary Get a certificate by ID
  */

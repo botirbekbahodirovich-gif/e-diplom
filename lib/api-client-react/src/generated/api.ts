@@ -22,6 +22,7 @@ import type {
 import type {
   ApiError,
   BlockcertsDocument,
+  BulkAnchorResult,
   Certificate,
   CertificateInput,
   CertificateStats,
@@ -419,6 +420,77 @@ export function useGetCertificateStats<TData = Awaited<ReturnType<typeof getCert
 
 
 
+
+export const getBulkAnchorCertificatesUrl = () => {
+
+
+
+
+  return `/api/certificates/bulk-anchor`
+}
+
+/**
+ * Anchors all certificates with status pending to the Ethereum Sepolia blockchain
+ * @summary Bulk anchor all pending certificates
+ */
+export const bulkAnchorCertificates = async ( options?: RequestInit): Promise<BulkAnchorResult> => {
+
+  return customFetch<BulkAnchorResult>(getBulkAnchorCertificatesUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getBulkAnchorCertificatesMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bulkAnchorCertificates>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof bulkAnchorCertificates>>, TError,void, TContext> => {
+
+const mutationKey = ['bulkAnchorCertificates'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof bulkAnchorCertificates>>, void> = () => {
+
+
+          return  bulkAnchorCertificates(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BulkAnchorCertificatesMutationResult = NonNullable<Awaited<ReturnType<typeof bulkAnchorCertificates>>>
+
+    export type BulkAnchorCertificatesMutationError = ErrorType<ApiError>
+
+    /**
+ * @summary Bulk anchor all pending certificates
+ */
+export const useBulkAnchorCertificates = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bulkAnchorCertificates>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof bulkAnchorCertificates>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getBulkAnchorCertificatesMutationOptions(options));
+    }
 
 export const getGetCertificateUrl = (id: number,) => {
 

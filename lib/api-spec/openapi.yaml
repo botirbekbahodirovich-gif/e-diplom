@@ -114,6 +114,26 @@ paths:
               schema:
                 $ref: "#/components/schemas/CertificateStats"
 
+  /certificates/bulk-anchor:
+    post:
+      operationId: bulkAnchorCertificates
+      tags: [certificates]
+      summary: Bulk anchor all pending certificates
+      description: Anchors all certificates with status pending to the Ethereum Sepolia blockchain
+      responses:
+        "200":
+          description: Bulk anchor result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkAnchorResult"
+        "500":
+          description: No private key configured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
   /certificates/{id}:
     get:
       operationId: getCertificate
@@ -194,6 +214,45 @@ paths:
 
 components:
   schemas:
+    BulkAnchorResult:
+      type: object
+      required:
+        - anchored
+        - failed
+        - skipped
+        - results
+      properties:
+        anchored:
+          type: integer
+          description: Number of certificates successfully anchored
+        failed:
+          type: integer
+          description: Number of certificates that failed to anchor
+        skipped:
+          type: integer
+          description: Number of certificates skipped (no pending certs)
+        results:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - recipientName
+              - success
+            properties:
+              id:
+                type: integer
+              recipientName:
+                type: string
+              success:
+                type: boolean
+              txHash:
+                type: string
+                nullable: true
+              error:
+                type: string
+                nullable: true
+
     HealthStatus:
       type: object
       properties:

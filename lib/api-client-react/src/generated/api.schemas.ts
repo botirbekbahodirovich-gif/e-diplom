@@ -5,6 +5,24 @@
  * Blockchain diploma verification API using Blockcerts standard
  * OpenAPI spec version: 0.1.0
  */
+export type BulkAnchorResultResultsItem = {
+  id: number;
+  recipientName: string;
+  success: boolean;
+  txHash?: string | null;
+  error?: string | null;
+};
+
+export interface BulkAnchorResult {
+  /** Number of certificates successfully anchored */
+  anchored: number;
+  /** Number of certificates that failed to anchor */
+  failed: number;
+  /** Number of certificates skipped (no pending certs) */
+  skipped: number;
+  results: BulkAnchorResultResultsItem[];
+}
+
 export interface HealthStatus {
   status: string;
 }
