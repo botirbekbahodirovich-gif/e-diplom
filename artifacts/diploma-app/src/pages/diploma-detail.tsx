@@ -1,0 +1,251 @@
+import { useParams } from "wouter";
+import { format } from "date-fns";
+import { Download, ArrowUpRight, ShieldCheck, User, Building2, BookOpen, GraduationCap, Calendar, Clock, AlertTriangle } from "lucide-react";
+import { useGetCertificate, useRevokeCertificate, useDownloadCertificate, getGetCertificateQueryKey, getListCertificatesQueryKey } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
+
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { StatusBadge } from "@/components/StatusBadge";
+import { useToast } from "@/hooks/use-toast";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+
+export default function DiplomaDetail() {
+  const { id } = useParams<{ id: string }>();
+  const numericId = parseInt(id || "0", 10);
+  const { data: cert, isLoading, error } = useGetCertificate(numericId, { 
+    query: { 
+      enabled: !!numericId, 
+      queryKey: getGetCertificateQueryKey(numericId) 
+    } 
+  });
+  
+  const { refetch: downloadJson } = useDownloadCertificate(numericId, {
+    query: {
+      enabled: false,
+    }
+  });
+
+  const revokeCertificate = useRevokeCertificate();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const handleDownload = async () => {
+    try {
+      const { data } = await downloadJson();
+      if (!data) throw new Error("Faylni yuklab bo'lmadi");
+      
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `diploma-${cert?.recipientName.replace(/\s+/g, '-').toLowerCase()}-${cert?.id}.json`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+    } catch (err) {
+      toast({
+        variant: "destructive",
+        title: "Yuklab olishda xatolik",
+        description: "Faylni yuklashning imkoni bo'lmadi.",
+      });
+    }
+  };
+
+  const handleRevoke = () => {
+    revokeCertificate.mutate({ id: numericId }, {
+      onSuccess: () => {
+        toast({
+          title: "Diplom bekor qilindi",
+          description: "Diplom muvaffaqiyatli bekor qilindi.",
+        });
+        queryClient.invalidateQueries({ queryKey: getGetCertificateQueryKey(numericId) });
+        queryClient.invalidateQueries({ queryKey: getListCertificatesQueryKey() });
+      },
+      onError: (err) => {
+        toast({
+          variant: "destructive",
+          title: "Xatolik",
+          description: err.error || "Diplomni bekor qilishda xatolik yuz berdi.",
+        });
+      }
+    });
+  };
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <Skeleton className="h-10 w-1/3" />
+        <Card>
+          <CardContent className="p-6 space-y-4">
+            <Skeleton className="h-6 w-full" />
+            <Skeleton className="h-6 w-3/4" />
+            <Skeleton className="h-6 w-5/6" />
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (error || !cert) {
+    return (
+      <div className="text-center py-12">
+        <h2 className="text-2xl font-semibold text-destructive">Diplom topilmadi</h2>
+        <p className="text-muted-foreground mt-2">Kechirasiz, so'ralgan diplom mavjud emas yoki xatolik yuz berdi.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 max-w-5xl mx-auto">
+      <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-3 mb-2">
+            <h1 className="text-3xl font-serif font-bold text-foreground">{cert.recipientName}</h1>
+            <StatusBadge status={cert.status} />
+          </div>
+          <p className="text-muted-foreground text-lg">{cert.degree} — {cert.fieldOfStudy}</p>
+        </div>
+        
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="outline" onClick={handleDownload} className="gap-2">
+            <Download className="h-4 w-4" />
+            Yuklab olish (JSON)
+          </Button>
+          
+          {cert.status !== 'revoked' && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="destructive" className="gap-2">
+                  <AlertTriangle className="h-4 w-4" />
+                  Bekor qilish
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Diplomni bekor qilmoqchimisiz?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Ushbu amalni ortga qaytarib bo'lmaydi. Diplom tizimda "Bekor qilingan" sifatida belgilanadi.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Yopish</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleRevoke} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                    Ha, bekor qilish
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <Card className="md:col-span-2 border-border shadow-sm hover-elevate no-default-hover-elevate">
+          <CardHeader className="border-b border-border/50 bg-muted/20">
+            <CardTitle className="flex items-center gap-2 text-xl">
+              <User className="h-5 w-5 text-primary" />
+              Asosiy ma'lumotlar
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-6">
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-8">
+              <div>
+                <dt className="text-sm font-medium text-muted-foreground">Muassasa</dt>
+                <dd className="mt-1 text-base text-foreground font-medium flex items-center gap-2">
+                  <Building2 className="h-4 w-4 text-muted-foreground" />
+                  {cert.institution}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-sm font-medium text-muted-foreground">Daraja</dt>
+                <dd className="mt-1 text-base text-foreground font-medium flex items-center gap-2">
+                  <GraduationCap className="h-4 w-4 text-muted-foreground" />
+                  {cert.degree}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-sm font-medium text-muted-foreground">Ta'lim yo'nalishi</dt>
+                <dd className="mt-1 text-base text-foreground font-medium flex items-center gap-2">
+                  <BookOpen className="h-4 w-4 text-muted-foreground" />
+                  {cert.fieldOfStudy}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-sm font-medium text-muted-foreground">Berilgan sana</dt>
+                <dd className="mt-1 text-base text-foreground font-medium flex items-center gap-2">
+                  <Calendar className="h-4 w-4 text-muted-foreground" />
+                  {format(new Date(cert.issueDate), "dd.MM.yyyy")}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-sm font-medium text-muted-foreground">Bitirgan yili</dt>
+                <dd className="mt-1 text-base text-foreground font-medium flex items-center gap-2">
+                  <Clock className="h-4 w-4 text-muted-foreground" />
+                  {cert.graduationYear || "Ko'rsatilmagan"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-sm font-medium text-muted-foreground">O'rtacha baho (GPA)</dt>
+                <dd className="mt-1 text-base text-foreground font-medium">
+                  {cert.gpa || "Ko'rsatilmagan"}
+                </dd>
+              </div>
+            </dl>
+          </CardContent>
+        </Card>
+
+        <Card className="border-border shadow-sm bg-primary/5 border-primary/10">
+          <CardHeader className="border-b border-primary/10">
+            <CardTitle className="flex items-center gap-2 text-xl text-primary">
+              <ShieldCheck className="h-5 w-5" />
+              Blokcheyn qaydi
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-6 space-y-6">
+            <div>
+              <dt className="text-sm font-medium text-muted-foreground">Tranzaksiya (Tx Hash)</dt>
+              <dd className="mt-1">
+                {cert.txHash ? (
+                  <a 
+                    href={`https://sepolia.etherscan.io/tx/${cert.txHash}`} 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline break-all"
+                  >
+                    {cert.txHash.substring(0, 14)}...{cert.txHash.substring(cert.txHash.length - 10)}
+                    <ArrowUpRight className="h-3 w-3 shrink-0" />
+                  </a>
+                ) : (
+                  <span className="text-sm text-muted-foreground italic">Tranzaksiya tasdiqlanmoqda...</span>
+                )}
+              </dd>
+            </div>
+            
+            <div>
+              <dt className="text-sm font-medium text-muted-foreground">Blok raqami</dt>
+              <dd className="mt-1 text-sm font-medium text-foreground">
+                {cert.blockNumber || <span className="text-muted-foreground italic">Kutilmoqda...</span>}
+              </dd>
+            </div>
+
+            <div>
+              <dt className="text-sm font-medium text-muted-foreground">Sertifikat xeshi</dt>
+              <dd className="mt-1 text-xs font-mono text-muted-foreground break-all bg-card border border-border p-2 rounded-md">
+                {cert.certificateHash || "Hali shakllanmagan"}
+              </dd>
+            </div>
+            
+            <div className="pt-4 border-t border-primary/10">
+              <p className="text-xs text-muted-foreground">
+                Ushbu diplom ma'lumotlari Ethereum Sepolia tarmog'ida Blockcerts standarti bo'yicha muhrlangan va uning haqiqiyligini har qanday vaqtda tasdiqlash mumkin.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

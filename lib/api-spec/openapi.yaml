@@ -3,13 +3,15 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Blockchain diploma verification API using Blockcerts standard
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: certificates
+    description: Diploma certificate operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,172 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /certificates:
+    get:
+      operationId: listCertificates
+      tags: [certificates]
+      summary: List all issued certificates
+      description: Returns all issued diploma certificates
+      responses:
+        "200":
+          description: List of certificates
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Certificate"
+
+    post:
+      operationId: issueCertificate
+      tags: [certificates]
+      summary: Issue a new diploma certificate
+      description: Creates and anchors a new diploma certificate to Ethereum Sepolia blockchain
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CertificateInput"
+      responses:
+        "201":
+          description: Certificate issued successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Certificate"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: Blockchain anchoring failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /certificates/verify:
+    post:
+      operationId: verifyCertificate
+      tags: [certificates]
+      summary: Verify a diploma certificate
+      description: Verifies a Blockcerts certificate JSON against the Ethereum blockchain
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyInput"
+      responses:
+        "200":
+          description: Verification result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerificationResult"
+        "400":
+          description: Invalid certificate format
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /certificates/stats:
+    get:
+      operationId: getCertificateStats
+      tags: [certificates]
+      summary: Get certificate statistics
+      description: Returns aggregate stats about issued certificates
+      responses:
+        "200":
+          description: Certificate statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CertificateStats"
+
+  /certificates/{id}:
+    get:
+      operationId: getCertificate
+      tags: [certificates]
+      summary: Get a certificate by ID
+      description: Returns a specific issued certificate
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Certificate found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Certificate"
+        "404":
+          description: Certificate not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /certificates/{id}/download:
+    get:
+      operationId: downloadCertificate
+      tags: [certificates]
+      summary: Download certificate JSON
+      description: Returns the full Blockcerts JSON for a certificate
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Certificate JSON document
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BlockcertsDocument"
+        "404":
+          description: Certificate not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /certificates/{id}/revoke:
+    post:
+      operationId: revokeCertificate
+      tags: [certificates]
+      summary: Revoke a certificate
+      description: Marks a certificate as revoked
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Certificate revoked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Certificate"
+        "404":
+          description: Certificate not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +202,181 @@ components:
       required:
         - status
 
+    Certificate:
+      type: object
+      required:
+        - id
+        - recipientName
+        - recipientEmail
+        - degree
+        - fieldOfStudy
+        - institution
+        - issueDate
+        - status
+        - createdAt
+      properties:
+        id:
+          type: integer
+        recipientName:
+          type: string
+        recipientEmail:
+          type: string
+        degree:
+          type: string
+        fieldOfStudy:
+          type: string
+        institution:
+          type: string
+        issueDate:
+          type: string
+        graduationYear:
+          type: integer
+        gpa:
+          type: ["string", "null"]
+        txHash:
+          type: ["string", "null"]
+        blockNumber:
+          type: ["integer", "null"]
+        certificateHash:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [pending, anchored, revoked]
+        createdAt:
+          type: string
+
+    CertificateInput:
+      type: object
+      required:
+        - recipientName
+        - recipientEmail
+        - degree
+        - fieldOfStudy
+        - institution
+        - issueDate
+        - graduationYear
+      properties:
+        recipientName:
+          type: string
+          minLength: 1
+        recipientEmail:
+          type: string
+        degree:
+          type: string
+          minLength: 1
+        fieldOfStudy:
+          type: string
+          minLength: 1
+        institution:
+          type: string
+          minLength: 1
+        issueDate:
+          type: string
+        graduationYear:
+          type: integer
+        gpa:
+          type: string
+
+    VerifyInput:
+      type: object
+      required:
+        - certificateJson
+      properties:
+        certificateJson:
+          type: object
+          description: The Blockcerts certificate JSON document to verify
+
+    VerificationResult:
+      type: object
+      required:
+        - valid
+        - checks
+      properties:
+        valid:
+          type: boolean
+        certificateId:
+          type: ["string", "null"]
+        recipientName:
+          type: ["string", "null"]
+        institution:
+          type: ["string", "null"]
+        degree:
+          type: ["string", "null"]
+        issueDate:
+          type: ["string", "null"]
+        txHash:
+          type: ["string", "null"]
+        blockNumber:
+          type: ["integer", "null"]
+        checks:
+          type: array
+          items:
+            $ref: "#/components/schemas/VerificationCheck"
+        error:
+          type: ["string", "null"]
+
+    VerificationCheck:
+      type: object
+      required:
+        - name
+        - status
+        - message
+      properties:
+        name:
+          type: string
+        status:
+          type: string
+          enum: [pass, fail, warning]
+        message:
+          type: string
+
+    CertificateStats:
+      type: object
+      required:
+        - total
+        - anchored
+        - pending
+        - revoked
+        - recentIssued
+      properties:
+        total:
+          type: integer
+        anchored:
+          type: integer
+        pending:
+          type: integer
+        revoked:
+          type: integer
+        recentIssued:
+          type: array
+          items:
+            $ref: "#/components/schemas/Certificate"
+
+    BlockcertsDocument:
+      type: object
+      description: A full Blockcerts v3 compatible certificate JSON document
+      properties:
+        "@context":
+          type: array
+          items:
+            type: string
+        type:
+          type: array
+          items:
+            type: string
+        id:
+          type: string
+        issuer:
+          type: string
+        issuanceDate:
+          type: string
+        credentialSubject:
+          type: object
+
+    ApiError:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
