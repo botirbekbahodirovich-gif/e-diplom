@@ -138,12 +138,6 @@ export default function DiplomaDetail() {
                     size={220}
                     level="M"
                     includeMargin={false}
-                    imageSettings={{
-                      src: "",
-                      height: 0,
-                      width: 0,
-                      excavate: false,
-                    }}
                   />
                 </div>
                 <div className="text-center space-y-1">
