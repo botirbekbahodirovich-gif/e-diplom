@@ -2,7 +2,7 @@ import { ethers } from "ethers";
 import { createHash } from "crypto";
 import { logger } from "./logger";
 
-const SEPOLIA_RPC = process.env.ETHEREUM_RPC_URL || "https://rpc.sepolia.org";
+const SEPOLIA_RPC = process.env.ETHEREUM_RPC_URL || "https://ethereum-sepolia-rpc.publicnode.com";
 
 export interface AnchorResult {
   txHash: string;

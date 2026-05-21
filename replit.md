@@ -12,7 +12,7 @@ A blockchain-based diploma verification system using the Blockcerts standard on 
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
 - Required env: `DATABASE_URL` — Postgres connection string
 - Optional env: `ETHEREUM_PRIVATE_KEY` — Sepolia wallet private key for real blockchain anchoring
-- Optional env: `ETHEREUM_RPC_URL` — Custom Sepolia RPC URL (defaults to https://rpc.sepolia.org)
+- Optional env: `ETHEREUM_RPC_URL` — Custom Sepolia RPC URL (defaults to https://ethereum-sepolia-rpc.publicnode.com)
 
 ## Stack
 
