@@ -38,14 +38,15 @@ export async function generateDiplomaPdf(cert: DiplomaData, detailUrl: string): 
   doc.rect(0, 44, W, 2, "F");
 
   doc.setTextColor(255, 255, 255);
-  doc.setFontSize(22);
+  doc.setFontSize(18);
   doc.setFont("helvetica", "bold");
-  doc.text("DiplomaChain", margin, 18);
+  const institutionLines = doc.splitTextToSize(cert.institution, contentW - 40) as string[];
+  doc.text(institutionLines[0], margin, 18);
 
-  doc.setFontSize(9);
+  doc.setFontSize(8.5);
   doc.setFont("helvetica", "normal");
   doc.setTextColor(180, 200, 240);
-  doc.text("Blokcheyn-tasdiqlangan raqamli diplom", margin, 27);
+  doc.text("E-diplom \u2014 Blockchain texnologiyasi asosida", margin, 27);
 
   doc.setFontSize(8);
   doc.setTextColor(160, 180, 220);
