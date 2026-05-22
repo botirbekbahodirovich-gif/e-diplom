@@ -1,9 +1,10 @@
 import { useParams } from "wouter";
 import { format } from "date-fns";
-import { Download, ArrowUpRight, ShieldCheck, User, Building2, BookOpen, GraduationCap, Calendar, Clock, AlertTriangle, QrCode } from "lucide-react";
+import { Download, FileDown, ArrowUpRight, ShieldCheck, User, Building2, BookOpen, GraduationCap, Calendar, Clock, AlertTriangle, QrCode, Hash, Layers } from "lucide-react";
 import { useGetCertificate, useRevokeCertificate, useDownloadCertificate, getGetCertificateQueryKey, getListCertificatesQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
+import * as React from "react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -24,28 +25,21 @@ export default function DiplomaDetail() {
   });
 
   const { refetch: downloadJson } = useDownloadCertificate(numericId, {
-    query: {
-      enabled: false,
-    }
+    query: { enabled: false }
   });
 
   const revokeCertificate = useRevokeCertificate();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const [pdfLoading, setPdfLoading] = React.useState(false);
 
-  const verifyUrl = typeof window !== "undefined"
-    ? `${window.location.origin}/verify`
-    : "/verify";
-
-  const diplomaDetailUrl = typeof window !== "undefined"
-    ? window.location.href
-    : `/diplomas/${numericId}`;
+  const diplomaDetailUrl = typeof window !== "undefined" ? window.location.href : `/diplomas/${numericId}`;
+  const verifyUrl = typeof window !== "undefined" ? `${window.location.origin}/verify` : "/verify";
 
   const handleDownload = async () => {
     try {
       const { data } = await downloadJson();
       if (!data) throw new Error("Faylni yuklab bo'lmadi");
-
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -56,30 +50,32 @@ export default function DiplomaDetail() {
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
     } catch {
-      toast({
-        variant: "destructive",
-        title: "Yuklab olishda xatolik",
-        description: "Faylni yuklashning imkoni bo'lmadi.",
-      });
+      toast({ variant: "destructive", title: "Yuklab olishda xatolik", description: "Faylni yuklashning imkoni bo'lmadi." });
+    }
+  };
+
+  const handleDownloadPdf = async () => {
+    if (!cert) return;
+    setPdfLoading(true);
+    try {
+      const { generateDiplomaPdf } = await import("@/lib/generateDiplomaPdf");
+      await generateDiplomaPdf(cert, diplomaDetailUrl);
+    } catch {
+      toast({ variant: "destructive", title: "PDF xatoligi", description: "PDF faylni yaratishda xatolik yuz berdi." });
+    } finally {
+      setPdfLoading(false);
     }
   };
 
   const handleRevoke = () => {
     revokeCertificate.mutate({ id: numericId }, {
       onSuccess: () => {
-        toast({
-          title: "Diplom bekor qilindi",
-          description: "Diplom muvaffaqiyatli bekor qilindi.",
-        });
+        toast({ title: "Diplom bekor qilindi", description: "Diplom muvaffaqiyatli bekor qilindi." });
         queryClient.invalidateQueries({ queryKey: getGetCertificateQueryKey(numericId) });
         queryClient.invalidateQueries({ queryKey: getListCertificatesQueryKey() });
       },
       onError: (err) => {
-        toast({
-          variant: "destructive",
-          title: "Xatolik",
-          description: err.error || "Diplomni bekor qilishda xatolik yuz berdi.",
-        });
+        toast({ variant: "destructive", title: "Xatolik", description: err.error || "Diplomni bekor qilishda xatolik yuz berdi." });
       }
     });
   };
@@ -88,13 +84,7 @@ export default function DiplomaDetail() {
     return (
       <div className="space-y-6">
         <Skeleton className="h-10 w-1/3" />
-        <Card>
-          <CardContent className="p-6 space-y-4">
-            <Skeleton className="h-6 w-full" />
-            <Skeleton className="h-6 w-3/4" />
-            <Skeleton className="h-6 w-5/6" />
-          </CardContent>
-        </Card>
+        <Card><CardContent className="p-6 space-y-4"><Skeleton className="h-6 w-full" /><Skeleton className="h-6 w-3/4" /><Skeleton className="h-6 w-5/6" /></CardContent></Card>
       </div>
     );
   }
@@ -119,10 +109,10 @@ export default function DiplomaDetail() {
           <p className="text-muted-foreground text-lg">{cert.degree} — {cert.fieldOfStudy}</p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <Dialog>
             <DialogTrigger asChild>
-              <Button variant="outline" className="gap-2">
+              <Button variant="outline" size="sm" className="gap-2">
                 <QrCode className="h-4 w-4" />
                 QR kod
               </Button>
@@ -133,12 +123,7 @@ export default function DiplomaDetail() {
               </DialogHeader>
               <div className="flex flex-col items-center gap-4 py-4">
                 <div className="p-4 bg-white rounded-xl border border-border shadow-sm">
-                  <QRCodeSVG
-                    value={diplomaDetailUrl}
-                    size={220}
-                    level="M"
-                    includeMargin={false}
-                  />
+                  <QRCodeSVG value={diplomaDetailUrl} size={220} level="M" includeMargin={false} />
                 </div>
                 <div className="text-center space-y-1">
                   <p className="text-sm font-medium text-foreground">{cert.recipientName}</p>
@@ -147,22 +132,26 @@ export default function DiplomaDetail() {
                 </div>
                 <p className="text-xs text-center text-muted-foreground leading-relaxed">
                   Ushbu QR kodni skanerlash orqali diplom sahifasini ochish mumkin. Haqiqiyligini tekshirish uchun JSON faylni{" "}
-                  <a href={verifyUrl} className="text-primary hover:underline">tekshirish sahifasiga</a>{" "}
-                  yuklang.
+                  <a href={verifyUrl} className="text-primary hover:underline">tekshirish sahifasiga</a> yuklang.
                 </p>
               </div>
             </DialogContent>
           </Dialog>
 
-          <Button variant="outline" onClick={handleDownload} className="gap-2">
+          <Button variant="outline" size="sm" onClick={handleDownloadPdf} disabled={pdfLoading} className="gap-2">
+            <FileDown className="h-4 w-4" />
+            {pdfLoading ? "PDF tayyorlanmoqda..." : "PDF yuklash"}
+          </Button>
+
+          <Button variant="outline" size="sm" onClick={handleDownload} className="gap-2">
             <Download className="h-4 w-4" />
-            Yuklab olish (JSON)
+            JSON
           </Button>
 
           {cert.status !== 'revoked' && (
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button variant="destructive" className="gap-2">
+                <Button variant="destructive" size="sm" className="gap-2">
                   <AlertTriangle className="h-4 w-4" />
                   Bekor qilish
                 </Button>
@@ -170,15 +159,11 @@ export default function DiplomaDetail() {
               <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle>Diplomni bekor qilmoqchimisiz?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    Ushbu amalni ortga qaytarib bo'lmaydi. Diplom tizimda "Bekor qilingan" sifatida belgilanadi.
-                  </AlertDialogDescription>
+                  <AlertDialogDescription>Ushbu amalni ortga qaytarib bo'lmaydi. Diplom tizimda "Bekor qilingan" sifatida belgilanadi.</AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>Yopish</AlertDialogCancel>
-                  <AlertDialogAction onClick={handleRevoke} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-                    Ha, bekor qilish
-                  </AlertDialogAction>
+                  <AlertDialogAction onClick={handleRevoke} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Ha, bekor qilish</AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
@@ -195,125 +180,142 @@ export default function DiplomaDetail() {
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6">
-            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-8">
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-7">
               <div>
                 <dt className="text-sm font-medium text-muted-foreground">Muassasa</dt>
                 <dd className="mt-1 text-base text-foreground font-medium flex items-center gap-2">
-                  <Building2 className="h-4 w-4 text-muted-foreground" />
-                  {cert.institution}
+                  <Building2 className="h-4 w-4 text-muted-foreground shrink-0" />{cert.institution}
                 </dd>
               </div>
               <div>
                 <dt className="text-sm font-medium text-muted-foreground">Daraja</dt>
                 <dd className="mt-1 text-base text-foreground font-medium flex items-center gap-2">
-                  <GraduationCap className="h-4 w-4 text-muted-foreground" />
-                  {cert.degree}
+                  <GraduationCap className="h-4 w-4 text-muted-foreground shrink-0" />{cert.degree}
                 </dd>
               </div>
               <div>
                 <dt className="text-sm font-medium text-muted-foreground">Ta'lim yo'nalishi</dt>
                 <dd className="mt-1 text-base text-foreground font-medium flex items-center gap-2">
-                  <BookOpen className="h-4 w-4 text-muted-foreground" />
-                  {cert.fieldOfStudy}
+                  <BookOpen className="h-4 w-4 text-muted-foreground shrink-0" />{cert.fieldOfStudy}
                 </dd>
               </div>
               <div>
                 <dt className="text-sm font-medium text-muted-foreground">Berilgan sana</dt>
                 <dd className="mt-1 text-base text-foreground font-medium flex items-center gap-2">
-                  <Calendar className="h-4 w-4 text-muted-foreground" />
-                  {format(new Date(cert.issueDate), "dd.MM.yyyy")}
+                  <Calendar className="h-4 w-4 text-muted-foreground shrink-0" />{format(new Date(cert.issueDate), "dd.MM.yyyy")}
                 </dd>
               </div>
               <div>
                 <dt className="text-sm font-medium text-muted-foreground">Bitirgan yili</dt>
                 <dd className="mt-1 text-base text-foreground font-medium flex items-center gap-2">
-                  <Clock className="h-4 w-4 text-muted-foreground" />
-                  {cert.graduationYear || "Ko'rsatilmagan"}
+                  <Clock className="h-4 w-4 text-muted-foreground shrink-0" />{cert.graduationYear || "Ko'rsatilmagan"}
                 </dd>
               </div>
               <div>
                 <dt className="text-sm font-medium text-muted-foreground">O'rtacha baho (GPA)</dt>
-                <dd className="mt-1 text-base text-foreground font-medium">
-                  {cert.gpa || "Ko'rsatilmagan"}
-                </dd>
+                <dd className="mt-1 text-base text-foreground font-medium">{cert.gpa || "Ko'rsatilmagan"}</dd>
               </div>
             </dl>
           </CardContent>
         </Card>
 
-        <div className="flex flex-col gap-6">
-          <Card className="border-border shadow-sm bg-primary/5 border-primary/10">
-            <CardHeader className="border-b border-primary/10">
-              <CardTitle className="flex items-center gap-2 text-xl text-primary">
-                <ShieldCheck className="h-5 w-5" />
-                Blokcheyn qaydi
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-6 space-y-6">
-              <div>
-                <dt className="text-sm font-medium text-muted-foreground">Tranzaksiya (Tx Hash)</dt>
-                <dd className="mt-1">
-                  {cert.txHash ? (
-                    <a
-                      href={`https://sepolia.etherscan.io/tx/${cert.txHash}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline break-all"
-                    >
-                      {cert.txHash.substring(0, 14)}...{cert.txHash.substring(cert.txHash.length - 10)}
-                      <ArrowUpRight className="h-3 w-3 shrink-0" />
-                    </a>
-                  ) : (
-                    <span className="text-sm text-muted-foreground italic">Tranzaksiya tasdiqlanmoqda...</span>
-                  )}
-                </dd>
-              </div>
-
-              <div>
-                <dt className="text-sm font-medium text-muted-foreground">Blok raqami</dt>
-                <dd className="mt-1 text-sm font-medium text-foreground">
-                  {cert.blockNumber || <span className="text-muted-foreground italic">Kutilmoqda...</span>}
-                </dd>
-              </div>
-
-              <div>
-                <dt className="text-sm font-medium text-muted-foreground">Sertifikat xeshi</dt>
-                <dd className="mt-1 text-xs font-mono text-muted-foreground break-all bg-card border border-border p-2 rounded-md">
-                  {cert.certificateHash || "Hali shakllanmagan"}
-                </dd>
-              </div>
-
-              <div className="pt-4 border-t border-primary/10">
-                <p className="text-xs text-muted-foreground">
-                  Ushbu diplom ma'lumotlari Ethereum Sepolia tarmog'ida Blockcerts standarti bo'yicha muhrlangan va uning haqiqiyligini har qanday vaqtda tasdiqlash mumkin.
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-
+        <div className="flex flex-col gap-4">
           <Card className="border-border shadow-sm">
-            <CardHeader className="border-b border-border/50 bg-muted/20">
+            <CardHeader className="border-b border-border/50 bg-muted/20 pb-3">
               <CardTitle className="flex items-center gap-2 text-base">
                 <QrCode className="h-4 w-4 text-primary" />
                 Tezkor tekshirish
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-4 flex flex-col items-center gap-3">
+            <CardContent className="p-4 flex flex-col items-center gap-2">
               <div className="p-3 bg-white rounded-lg border border-border">
-                <QRCodeSVG
-                  value={diplomaDetailUrl}
-                  size={140}
-                  level="M"
-                  includeMargin={false}
-                />
+                <QRCodeSVG value={diplomaDetailUrl} size={120} level="M" includeMargin={false} />
               </div>
-              <p className="text-xs text-center text-muted-foreground">
-                Skaner qiling va diplom sahifasini oching
-              </p>
+              <p className="text-xs text-center text-muted-foreground">Skaner qiling va diplom sahifasini oching</p>
             </CardContent>
           </Card>
         </div>
       </div>
+
+      <Card className="border-primary/15 shadow-sm bg-primary/[0.03]">
+        <CardHeader className="border-b border-primary/10 bg-primary/5">
+          <CardTitle className="flex items-center gap-2 text-lg text-primary">
+            <ShieldCheck className="h-5 w-5" />
+            Blokcheyn tasdiqlash ma'lumotlari
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="p-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="space-y-5">
+              <div>
+                <dt className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
+                  <Hash className="h-3.5 w-3.5" />
+                  SHA-256 Sertifikat xeshi
+                </dt>
+                <dd className="font-mono text-xs text-foreground break-all bg-muted/60 border border-border px-3 py-2.5 rounded-lg leading-relaxed">
+                  {cert.certificateHash || <span className="text-muted-foreground italic">Hali shakllanmagan</span>}
+                </dd>
+              </div>
+
+              <div>
+                <dt className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                  Ethereum Tx Hash (Sepolia)
+                </dt>
+                <dd className="font-mono text-xs break-all bg-muted/60 border border-border px-3 py-2.5 rounded-lg leading-relaxed">
+                  {cert.txHash ? (
+                    <a
+                      href={`https://sepolia.etherscan.io/tx/${cert.txHash}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-primary hover:underline inline-flex items-center gap-1 break-all"
+                    >
+                      {cert.txHash}
+                      <ArrowUpRight className="h-3 w-3 shrink-0" />
+                    </a>
+                  ) : (
+                    <span className="text-muted-foreground italic">Tranzaksiya tasdiqlanmoqda...</span>
+                  )}
+                </dd>
+              </div>
+            </div>
+
+            <div className="space-y-5">
+              <div>
+                <dt className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
+                  <Layers className="h-3.5 w-3.5" />
+                  Blok raqami
+                </dt>
+                <dd className="font-mono text-sm font-medium text-foreground bg-muted/60 border border-border px-3 py-2.5 rounded-lg">
+                  {cert.blockNumber
+                    ? <a href={`https://sepolia.etherscan.io/block/${cert.blockNumber}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline inline-flex items-center gap-1">{cert.blockNumber.toLocaleString()} <ArrowUpRight className="h-3 w-3" /></a>
+                    : <span className="text-muted-foreground italic text-xs">Kutilmoqda...</span>
+                  }
+                </dd>
+              </div>
+
+              <div>
+                <dt className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
+                  <Clock className="h-3.5 w-3.5" />
+                  Blokcheynda muhrlangan vaqt
+                </dt>
+                <dd className="text-sm font-medium text-foreground bg-muted/60 border border-border px-3 py-2.5 rounded-lg">
+                  {cert.anchoredAt
+                    ? format(new Date(cert.anchoredAt), "dd.MM.yyyy HH:mm:ss")
+                    : <span className="text-muted-foreground italic text-xs">Kutilmoqda...</span>
+                  }
+                </dd>
+              </div>
+
+              <div className="pt-2 border-t border-primary/10">
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Diplom ma'lumotlarining SHA-256 xeshi Ethereum Sepolia tarmog'idagi tranzaksiya ma'lumotlariga yozilgan. Haqiqiylik mustaqil ravishda tekshirilishi mumkin.
+                </p>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

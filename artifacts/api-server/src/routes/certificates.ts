@@ -30,6 +30,7 @@ function serializeCert(cert: Record<string, unknown>): Record<string, unknown> {
   return {
     ...cert,
     createdAt: cert.createdAt instanceof Date ? cert.createdAt.toISOString() : cert.createdAt,
+    anchoredAt: cert.anchoredAt instanceof Date ? cert.anchoredAt.toISOString() : (cert.anchoredAt ?? null),
   };
 }
 
@@ -84,6 +85,7 @@ router.post("/certificates", async (req, res): Promise<void> => {
 
   let txHash: string | null = null;
   let blockNumber: number | null = null;
+  let anchoredAt: Date | null = null;
   let status = "pending";
 
   if (privateKeySet) {
@@ -91,6 +93,7 @@ router.post("/certificates", async (req, res): Promise<void> => {
       const anchor = await anchorToBlockchain(certHash);
       txHash = anchor.txHash;
       blockNumber = anchor.blockNumber;
+      anchoredAt = anchor.blockTimestamp;
       status = "anchored";
     } catch (err) {
       req.log.warn({ err }, "Blockchain anchoring failed, saving as pending");
@@ -119,6 +122,7 @@ router.post("/certificates", async (req, res): Promise<void> => {
     .set({
       txHash,
       blockNumber,
+      anchoredAt,
       certificateHash: certHash,
       certificateJson: JSON.stringify(fullDoc),
       status,
@@ -327,6 +331,7 @@ router.post("/certificates/bulk-anchor", async (req, res): Promise<void> => {
         .set({
           txHash: anchor.txHash,
           blockNumber: anchor.blockNumber,
+          anchoredAt: anchor.blockTimestamp,
           certificateHash: certHash,
           certificateJson: JSON.stringify(fullDoc),
           status: "anchored",

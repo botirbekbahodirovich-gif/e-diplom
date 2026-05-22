@@ -34,6 +34,7 @@ export const ListCertificatesResponseItem = zod.object({
   "txHash": zod.string().nullish(),
   "blockNumber": zod.number().nullish(),
   "certificateHash": zod.string().nullish(),
+  "anchoredAt": zod.string().nullish(),
   "status": zod.enum(['pending', 'anchored', 'revoked']),
   "createdAt": zod.string()
 })
@@ -112,6 +113,7 @@ export const GetCertificateStatsResponse = zod.object({
   "txHash": zod.string().nullish(),
   "blockNumber": zod.number().nullish(),
   "certificateHash": zod.string().nullish(),
+  "anchoredAt": zod.string().nullish(),
   "status": zod.enum(['pending', 'anchored', 'revoked']),
   "createdAt": zod.string()
 }))
@@ -157,6 +159,7 @@ export const GetCertificateResponse = zod.object({
   "txHash": zod.string().nullish(),
   "blockNumber": zod.number().nullish(),
   "certificateHash": zod.string().nullish(),
+  "anchoredAt": zod.string().nullish(),
   "status": zod.enum(['pending', 'anchored', 'revoked']),
   "createdAt": zod.string()
 })
@@ -203,6 +206,7 @@ export const RevokeCertificateResponse = zod.object({
   "txHash": zod.string().nullish(),
   "blockNumber": zod.number().nullish(),
   "certificateHash": zod.string().nullish(),
+  "anchoredAt": zod.string().nullish(),
   "status": zod.enum(['pending', 'anchored', 'revoked']),
   "createdAt": zod.string()
 })

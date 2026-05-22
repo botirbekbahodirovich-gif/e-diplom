@@ -17,6 +17,7 @@ export const certificatesTable = pgTable("certificates", {
   certificateHash: text("certificate_hash"),
   certificateJson: text("certificate_json"),
   status: text("status").notNull().default("pending"),
+  anchoredAt: timestamp("anchored_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

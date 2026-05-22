@@ -298,6 +298,8 @@ components:
           type: ["integer", "null"]
         certificateHash:
           type: ["string", "null"]
+        anchoredAt:
+          type: ["string", "null"]
         status:
           type: string
           enum: [pending, anchored, revoked]

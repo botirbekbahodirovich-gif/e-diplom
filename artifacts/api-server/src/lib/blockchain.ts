@@ -7,6 +7,7 @@ const SEPOLIA_RPC = process.env.ETHEREUM_RPC_URL || "https://ethereum-sepolia-rp
 export interface AnchorResult {
   txHash: string;
   blockNumber: number;
+  blockTimestamp: Date;
 }
 
 export interface BlockcertsCertificate {
@@ -130,6 +131,9 @@ export async function anchorToBlockchain(
     throw new Error("Transaction failed — no receipt returned");
   }
 
+  const block = await provider.getBlock(receipt.blockNumber);
+  const blockTimestamp = block ? new Date(block.timestamp * 1000) : new Date();
+
   logger.info(
     { txHash: receipt.hash, blockNumber: receipt.blockNumber },
     "Certificate anchored successfully"
@@ -138,6 +142,7 @@ export async function anchorToBlockchain(
   return {
     txHash: receipt.hash,
     blockNumber: receipt.blockNumber,
+    blockTimestamp,
   };
 }
 

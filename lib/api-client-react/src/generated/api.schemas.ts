@@ -53,6 +53,8 @@ export interface Certificate {
   blockNumber?: number | null;
   /** @nullable */
   certificateHash?: string | null;
+  /** @nullable */
+  anchoredAt?: string | null;
   status: CertificateStatus;
   createdAt: string;
 }
