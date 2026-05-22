@@ -33,8 +33,10 @@ export default function DiplomaDetail() {
   const { toast } = useToast();
   const [pdfLoading, setPdfLoading] = React.useState(false);
 
-  const diplomaDetailUrl = typeof window !== "undefined" ? window.location.href : `/diplomas/${numericId}`;
-  const verifyUrl = typeof window !== "undefined" ? `${window.location.origin}/verify` : "/verify";
+  const baseUrl = typeof window !== "undefined" ? window.location.origin : "";
+  const basePath = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
+  const diplomaDetailUrl = `${baseUrl}${basePath}/public/${numericId}`;
+  const verifyUrl = `${baseUrl}${basePath}/verify`;
 
   const handleDownload = async () => {
     try {

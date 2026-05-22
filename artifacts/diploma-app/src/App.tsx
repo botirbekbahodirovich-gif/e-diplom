@@ -10,21 +10,28 @@ import Diplomas from "@/pages/diplomas";
 import IssueDiploma from "@/pages/issue";
 import VerifyDiploma from "@/pages/verify";
 import DiplomaDetail from "@/pages/diploma-detail";
+import PublicCertificate from "@/pages/public-certificate";
 
 const queryClient = new QueryClient();
 
 function Router() {
   return (
-    <AppLayout>
-      <Switch>
-        <Route path="/" component={Dashboard} />
-        <Route path="/diplomas" component={Diplomas} />
-        <Route path="/diplomas/:id" component={DiplomaDetail} />
-        <Route path="/issue" component={IssueDiploma} />
-        <Route path="/verify" component={VerifyDiploma} />
-        <Route component={NotFound} />
-      </Switch>
-    </AppLayout>
+    <Switch>
+      <Route path="/public/:id" component={PublicCertificate} />
+      <Route path="/public" component={PublicCertificate} />
+      <Route>
+        <AppLayout>
+          <Switch>
+            <Route path="/" component={Dashboard} />
+            <Route path="/diplomas" component={Diplomas} />
+            <Route path="/diplomas/:id" component={DiplomaDetail} />
+            <Route path="/issue" component={IssueDiploma} />
+            <Route path="/verify" component={VerifyDiploma} />
+            <Route component={NotFound} />
+          </Switch>
+        </AppLayout>
+      </Route>
+    </Switch>
   );
 }
 
