@@ -245,7 +245,7 @@ export async function generateDiplomaPdf(cert: DiplomaData, detailUrl: string): 
   doc.setFontSize(7);
   doc.setFont("helvetica", "normal");
   doc.text(
-    `DiplomaChain \u00B7 Diplom ID: ${cert.id} \u00B7 Yaratilgan: ${new Date().toLocaleDateString("uz-UZ")}`,
+    `E-Diplom.uz \u00B7 Diplom ID: ${cert.id} \u00B7 Yaratilgan: ${new Date().toLocaleDateString("uz-UZ")}`,
     W / 2,
     pageH - 5,
     { align: "center" },

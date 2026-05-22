@@ -18,7 +18,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       <aside className="hidden w-64 overflow-y-auto border-r border-border bg-card md:block">
         <div className="flex h-16 shrink-0 items-center gap-2 border-b border-border px-6">
           <Building2 className="h-6 w-6 text-primary" />
-          <span className="text-lg font-serif font-bold text-foreground tracking-tight">DiplomaChain</span>
+          <span className="text-lg font-serif font-bold text-foreground tracking-tight">E-Diplom.uz</span>
         </div>
         <nav className="flex flex-1 flex-col px-4 py-4 space-y-1">
           {navigation.map((item) => {
@@ -52,7 +52,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         <header className="flex h-16 shrink-0 items-center justify-between border-b border-border bg-card px-8 md:hidden">
           <div className="flex items-center gap-2">
             <Building2 className="h-6 w-6 text-primary" />
-            <span className="text-lg font-serif font-bold text-foreground">DiplomaChain</span>
+            <span className="text-lg font-serif font-bold text-foreground">E-Diplom.uz</span>
           </div>
         </header>
         <div className="flex-1 p-8">

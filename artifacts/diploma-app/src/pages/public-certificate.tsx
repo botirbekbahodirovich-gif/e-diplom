@@ -33,7 +33,7 @@ function PublicLayout({ children }: { children: React.ReactNode }) {
         <div className="max-w-3xl mx-auto px-6 h-14 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Building2 className="h-5 w-5 text-primary" />
-            <span className="font-serif font-bold text-foreground">DiplomaChain</span>
+            <span className="font-serif font-bold text-foreground">E-Diplom.uz</span>
           </div>
           <span className="text-xs text-muted-foreground">Ommaviy tekshirish portali</span>
         </div>
@@ -41,7 +41,7 @@ function PublicLayout({ children }: { children: React.ReactNode }) {
       <main className="max-w-3xl mx-auto px-6 py-10">{children}</main>
       <footer className="border-t border-border mt-16">
         <div className="max-w-3xl mx-auto px-6 py-6 text-center text-xs text-muted-foreground">
-          DiplomaChain · Ethereum Sepolia · Blockcerts v3 · Barcha ma'lumotlar blokcheynda mustaqil tekshirilishi mumkin
+          E-Diplom.uz · Ethereum Sepolia · Blockcerts v3 · Barcha ma'lumotlar blokcheynda mustaqil tekshirilishi mumkin
         </div>
       </footer>
     </div>
